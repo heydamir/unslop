@@ -56,7 +56,10 @@ async function browserKit() {
 
 const chrome = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((path) => path && existsSync(path));
 const { chromium } = await browserKit();
-const browser = await chromium.launch(chrome ? { executablePath: chrome } : {});
+// A local page's stylesheets are an opaque origin in the browser, so fetch and
+// cssRules both refuse them: this lets the page read the css sitting beside it.
+const local = target.startsWith("file:");
+const browser = await chromium.launch({ ...(chrome ? { executablePath: chrome } : {}), args: local ? ["--allow-file-access-from-files"] : [] });
 try {
   const page = await browser.newPage({ viewport: { width: Number(width), height: Number(height) }, colorScheme: scheme });
   await page.goto(target, { waitUntil: "networkidle" });

@@ -109,3 +109,15 @@ test("--height 600 in space form sets the viewport height", (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(pngSize(join(dir, "out.live.png")), { width: 1440, height: 600 });
 });
+
+test("a linked stylesheet of a local page ends up in the snapshot", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-snapshot-css-"));
+  const file = join(dir, "page.html");
+  writeFileSync(file, `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="styles.css"></head><body><div class="card"><h1>Hello</h1></div></body></html>`);
+  writeFileSync(join(dir, "styles.css"), ".card{background:rgb(255,0,0);padding:24px}\n");
+  const out = join(dir, "out.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(readFileSync(out, "utf8"), /rgb\(255, ?0, ?0\)/);
+});
