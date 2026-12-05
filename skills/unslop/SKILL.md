@@ -32,7 +32,7 @@ Which visual styles tend to work, and which fail, is in [references/visuals.md](
 
 ## Run it
 
-1. **Look at the screen.** Find the files that render it. If you can run the app or open the file in a browser and take a screenshot, do it, so you judge what people see and not only the code.
+1. **Look at the screen.** Find the files that render it. If you can run the app or open the file in a browser and take a screenshot (for example via a built-in browser subagent in Google Antigravity), do it, so you judge what people see and not only the code.
    - Only a link to a live site, no code? Save the page with `node <skill folder>/scripts/snapshot.mjs <url> unslop/original.html` and work on a copy of that file. A local HTML file works in place of the URL. Add `--dark` or `--light` to match the theme the user sees. It also saves `original.live.png`, a screenshot of the live page, so render the saved copy and compare the two before you start. The script scrolls through the page first, so lazy-loaded sections and images are captured. Animated backgrounds drawn by scripts do not survive, so describe them in the audit from the live page.
    - Only a screenshot? Rebuild the screen as one static HTML file first, matching it closely, and treat that as the original.
    - In both cases the result is a redesigned page in code that the user can hand to whoever owns the real site, so say that in the report.
@@ -47,7 +47,7 @@ Which visual styles tend to work, and which fail, is in [references/visuals.md](
 7. **Report** the direction, a few lines per pass about what changed, and any image prompt you wrote.
 8. **Record, when asked or when the user wants something to share.** Build the story file and render the video described in [Story video](#story-video). If the user asks for it at the start, write each pass into the story file as you go.
 
-Keep a run quick. Render the screen to check it at most three times. When you generate an image, start it right after the direction is confirmed and keep doing the first passes while it runs, instead of waiting for it.
+Keep a run quick. Render the screen to check it at most three times. When you generate an image (through a built-in `image-generator` subagent or an MCP image tool), start it right after the direction is confirmed and keep doing the first passes while it runs, instead of waiting for it. In hosts with sandboxed terminals (such as Google Antigravity), `snapshot.mjs` and `story.mjs` launch Chrome and bind/fetch over the network, so run those script calls outside the sandbox when needed.
 
 Exact values for every pass live in [references/tokens.md](references/tokens.md).
 
