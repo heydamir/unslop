@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,6 +147,31 @@ test("a stylesheet that can't be read anywhere keeps its link", (t) => {
   // No text could be recovered for the sheet, so the link stays (pointing
   // at the original file) instead of the styles being dropped silently.
   assert.match(html, /<link rel="stylesheet" href="file:\/\/[^"]*missing\.css">/);
+});
+
+test("the snapshot only includes CSS from approved stylesheet locations", (t) => {
+  const { dir } = fixture();
+  const root = join(dir, "page");
+  const sibling = join(dir, "page-other");
+  mkdirSync(root);
+  mkdirSync(sibling);
+  writeFileSync(join(root, "local.css"), ".local-style { color: red }");
+  writeFileSync(join(root, "notes.txt"), ".non-css-file { color: red }");
+  writeFileSync(join(sibling, "outside.css"), ".outside-style { color: red }");
+  symlinkSync(join(sibling, "outside.css"), join(root, "linked.css"));
+
+  const file = join(root, "index.html");
+  const hrefs = ["local.css", "notes.txt", "../page-other/outside.css", "linked.css", "data:text/css,.data-style%7Bcolor:red%7D"];
+  const links = hrefs.map((href) => `<link rel="stylesheet" href="${href}">`).join("");
+  writeFileSync(file, `<!doctype html><html><head>${links}</head><body>Hello</body></html>`);
+
+  const out = join(root, "out.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  assert.match(html, /\.local-style/);
+  assert.doesNotMatch(html, /non-css-file|outside-style|data-style|rel="stylesheet"/);
 });
 
 test("a local path that does not exist fails with a clear error, not a stack trace", () => {
