@@ -51,11 +51,11 @@ Besides whole scenes, generate single objects to place into the interface, like 
 
 ## Generate it
 
-Look for an image generation tool among the tools you have, for example an MCP server for fal, Replicate, OpenAI images, Higgsfield or a design tool. If there is one:
+Look for an image generation tool among the tools you have: either a built-in host tool or subagent (such as Google Antigravity's native `image-generator` subagent) or an MCP server for fal, Replicate, OpenAI images, Higgsfield or a design tool. If there is one:
 
-- Show the user the prompt, the model and the size, and ask before running, since generation can cost money.
+- For external paid APIs or MCP servers, show the user the prompt, the model and the size, and ask before running, since generation can cost money.
 - Run once. Judge the result against the one sentence and the palette before trying again, and change the prompt rather than rerolling the same one.
-- Save the result into the project's assets, not a temporary URL.
+- Save the result into the project's assets (converting to WebP or AVIF when needed), not a temporary URL or scratch path.
 
 If there is no tool and the screen needs a scene or an object, say so before the Visuals pass and offer to connect one, like an MCP server for fal, Replicate, OpenAI images or Higgsfield, then go on once it is connected. If the user skips it, leave the slot empty and put the prompt in your report, not on the page. The empty slot is a plain surface step of the exact size with the radius of the layout and no text inside, so nothing unfinished can ship by accident. Tell the user which kind of service can generate it and the file name to save it under.
 
