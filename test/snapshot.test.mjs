@@ -151,9 +151,13 @@ test("a stylesheet that can't be read anywhere keeps its link", (t) => {
 
 test("a local path that does not exist fails with a clear error, not a stack trace", () => {
   const { dir } = fixture();
-  const result = run([join(dir, "missing.html"), "out.html"]);
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /is not a file on disk or a URL/);
+  const missing = join(dir, "missing.html");
+  const paths = process.platform === "win32" ? [missing, missing.replaceAll("\\", "/")] : [missing];
+  for (const path of paths) {
+    const result = run([path, "out.html"]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /is not a file on disk or a URL/);
+  }
 });
 
 test("a folder is not taken for a page", () => {
