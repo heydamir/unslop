@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,4 +94,13 @@ test("a story file that does not exist fails with a clear error, not a stack tra
   assert.equal(result.status, 1);
   assert.match(result.stderr, /no story file at/);
   assert.doesNotMatch(result.stderr, /ENOENT/);
+});
+
+test("an output path in a missing folder gets that folder created", () => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-story-"));
+  const file = join(dir, "story.html");
+  const outDir = join(dir, "renders", "today");
+  writeFileSync(file, story(goodMeta()));
+  spawnSync(process.execPath, [script, file, join(outDir, "out.mp4")], { encoding: "utf8", timeout: 20_000 });
+  assert.ok(existsSync(outDir), "output folder was not created");
 });
