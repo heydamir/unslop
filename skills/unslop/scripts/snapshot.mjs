@@ -40,9 +40,9 @@ if (!url || !out) {
 // A path on disk is a page too: a bare file path is not a URL, and
 // Playwright rejects it with a protocol error, so turn it into one.
 const onDisk = statSync(url, { throwIfNoEntry: false })?.isFile();
-// Anything else has to carry a scheme, or Playwright fails with a
-// protocol error that does not say the path was wrong.
-if (!onDisk && !/^[a-z][a-z\d+.-]*:/i.test(url)) {
+// A Windows drive letter can also match the URL-scheme pattern.
+const windowsDrivePath = process.platform === "win32" && /^[a-z]:[\\/]/i.test(url);
+if (!onDisk && (windowsDrivePath || !/^[a-z][a-z\d+.-]*:/i.test(url))) {
   console.error(`"${url}" is not a file on disk or a URL like https://example.com`);
   process.exit(1);
 }
