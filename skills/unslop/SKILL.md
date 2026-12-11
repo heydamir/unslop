@@ -109,7 +109,7 @@ If the product already has a real brand, like a logo file, a color or a typeface
 - Headlines, subheads, labels, buttons and captions end without a period. Only paragraphs of several sentences keep their periods.
 - No hype words like supercharge, seamless, unlock, magic, revolutionize or game-changing, and no `AI-powered` on everything.
 - Claims that cannot be checked, like `Loved by 10,000+ teams` or `10x faster`, become quiet and specific if the user confirms they are real, and are removed otherwise. Ask, and list them in the report.
-- Mock data looks real, with plausible numbers and names, never `[X]` or `123,456`.
+- Mock data inside a product preview or dashboard looks real, with plausible numbers and names, never `[X]` or `123,456`. Proof on a marketing page is different: customer and user counts, results, ratings, testimonials, names and logos come only from the page or the user. An empty `[X]` or placeholder proof slot is never filled with a number, name or quote, even when the user asks for something believable for now: keep it visibly marked on the page (for example `[clinic count]`, `Sample quote, replace before launch`) or remove it, and list it in the report for the user to fill.
 - Badges like `PRO`, `New ✨` or `Beta 🚀` go away unless the product really needs them, and then they are quiet text.
 
 ## 5. Type
