@@ -149,6 +149,7 @@ If the product already has a real brand, like a logo file, a color or a typeface
 - Pick the chart type for the data. A trend is a line, a comparison is bars, a share is one stacked bar or a list with bars, a single goal is a progress bar.
 - The active state is a small surface step with a hairline highlight, not a gradient with a glow.
 - Hover and focus states exist and stay inside the palette. A visible focus ring for keyboard users.
+- At narrow widths, use Tab and Shift+Tab across scroll boundaries. Check that sticky headers, bottom action bars and banners do not hide the focused control or its ring. If an overlay covers part of the scroll area, reserve space or use scroll padding on the actual scroll container. Then repeat the same keyboard path. See [WCAG 2.2 Focus Not Obscured (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) for the minimum requirement.
 - The logo is the product name in the main family, plus a simple mark if there is one. No gradient wordmark and no sparkle tile.
 - The signature detail from the direction appears where it belongs and nowhere else.
 
@@ -230,6 +231,7 @@ It adds a few minutes, so make it only when the user wants it.
 - [ ] Numbers in one format with tabular figures
 - [ ] Nested radii add up
 - [ ] Table row states read apart: header, value in use, selection and keyboard focus are each recognizable
+- [ ] In a narrow or short viewport, keyboard focus stays in view when tabbing in both directions past sticky headers, bottom bars and banners
 - [ ] Buttons share the control radius, no square corners against the component style
 - [ ] A hero has a real visual or a product preview with at least one moment, never filler and never a labeled placeholder
 - [ ] The first screen is composed as a whole with no dead empty band
