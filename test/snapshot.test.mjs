@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFile, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "..", "skills", "unslop", "scripts", "snapshot.mjs");
 const USAGE = /usage: node snapshot\.mjs/;
@@ -147,6 +148,54 @@ test("a stylesheet that can't be read anywhere keeps its link", (t) => {
   // No text could be recovered for the sheet, so the link stays (pointing
   // at the original file) instead of the styles being dropped silently.
   assert.match(html, /<link rel="stylesheet" href="file:\/\/[^"]*missing\.css">/);
+});
+
+test("imported stylesheets are inlined in place, with their conditions", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-snapshot-"));
+  const files = {
+    "first.css": "h1 { color: red; }",
+    "main.css": `/* @import "commented.css"; */ @import "css/nested.css"; @import url(print.css) layer(paper) supports(display: grid) print; @import "gone.css" screen; h1 { color: blue; }`,
+    "css/nested.css": `@import "../main.css"; @import url('deep.css'); h1 { font-size: 77px; }`,
+    "css/deep.css": "h1 { letter-spacing: 3px; }",
+    "print.css": "h1 { color: green; }",
+    "inline.css": "h1 { word-spacing: 5px; }",
+    "commented.css": "h1 { color: pink; }",
+    "page.html":
+      `<!doctype html><html><head><link rel="stylesheet" href="first.css"><link rel="stylesheet" href="main.css">` +
+      `<style>@import "inline.css";</style></head><body><h1>Hello</h1></body></html>`,
+  };
+  mkdirSync(join(dir, "css"));
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  const out = join(dir, "out.html");
+  const result = run([join(dir, "page.html"), out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  const order = ["color: red", "letter-spacing: 3px", "font-size: 77px", "color: green", "color: blue", "word-spacing: 5px"].map((rule) => html.indexOf(rule));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), `rules missing or out of order: ${order}`);
+  assert.match(html, /@media print \{\s*@supports \(display: grid\) \{\s*@layer paper \{\s*h1 \{ color: green; \}/);
+  assert.doesNotMatch(html, /color: pink/);
+  // An import that can't be read has to come first, or the browser ignores it.
+  assert.match(html, /<style>@import url\("file:[^"]*gone\.css"\) screen;/);
+});
+
+test("a website can't pull a local file into the snapshot", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-snapshot-"));
+  writeFileSync(join(dir, "secret.css"), "h1 { content: 'local secret'; }");
+  const server = createServer((_, response) => {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end(`<style>@import "${pathToFileURL(join(dir, "secret.css"))}";</style><h1>Hello</h1>`);
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => server.close());
+  const out = join(dir, "out.html");
+  // Not spawnSync: that would block the server in this process.
+  const result = await new Promise((done) =>
+    execFile(process.execPath, [script, `http://127.0.0.1:${server.address().port}/`, out], { timeout: 60_000 }, (error, stdout, stderr) => done({ error, stderr })),
+  );
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.error, null, result.stderr);
+  assert.doesNotMatch(readFileSync(out, "utf8"), /local secret/);
 });
 
 test("a local path that does not exist fails with a clear error, not a stack trace", () => {
