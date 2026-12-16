@@ -48,6 +48,12 @@ if (!onDisk && !/^[a-z][a-z\d+.-]*:/i.test(url)) {
 }
 const target = onDisk ? pathToFileURL(resolve(url)).href : url;
 
+// One item of what may come before a stylesheet's first rule: white space,
+// a comment, @charset, an @layer statement or an @import. An @import after
+// that point is ignored by browsers, so matching stops there. Groups 1 to 5
+// hold the import's address, 6 its layer, supports and media conditions.
+const PRELUDE = /\s+|\/\*[\s\S]*?\*\/|@charset[^;]*;|@layer[^;{]*;|@import\s*(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s"']*))\s*\)|"([^"]*)"|'([^']*)')([^;]*);/giy;
+
 async function browserKit() {
   for (const name of ["playwright", "playwright-core"]) {
     try {
@@ -94,17 +100,32 @@ try {
   // SecurityError for the opaque origin — so the snapshot pass below would
   // end up with empty text and drop the <link> anyway. Read file:// sheets
   // from disk here in Node and hand their text to the snapshot pass.
+  // Only for a page that is itself on disk: a website must not be able to
+  // name a local file and have it copied into the snapshot.
   const fileStyles = {};
-  try {
-    const hrefs = await page.evaluate(() => [...document.styleSheets].map((sheet) => sheet.href).filter(Boolean));
-    for (const href of hrefs) {
-      if (!href.startsWith("file://")) continue;
-      try {
-        fileStyles[href] = readFileSync(fileURLToPath(href), "utf8");
-      } catch {}
+  const readImports = (text, base) => {
+    for (const [, a, b, c, d, e] of text.matchAll(PRELUDE)) {
+      const href = a ?? b ?? c ?? d ?? e;
+      if (href && URL.canParse(href, base)) readSheet(new URL(href, base).href);
     }
-  } catch {}
-  const html = await page.evaluate(async ([label, scheme, fileStyles]) => {
+  };
+  const readSheet = (href) => {
+    if (!href.startsWith("file://") || href in fileStyles) return;
+    try {
+      fileStyles[href] = readFileSync(fileURLToPath(href), "utf8");
+    } catch {
+      return;
+    }
+    readImports(fileStyles[href], href);
+  };
+  if (page.url().startsWith("file://")) {
+    const sheets = await page.evaluate(() => [...document.styleSheets].map((sheet) => ({ href: sheet.href, text: sheet.ownerNode?.textContent ?? "" })));
+    for (const { href, text } of sheets) {
+      if (href) readSheet(href);
+      else readImports(text, page.url());
+    }
+  }
+  const html = await page.evaluate(async ([label, scheme, fileStyles, PRELUDE]) => {
     const LIMIT = 3_000_000;
     const absolute = (value, base = location.href) => {
       try {
@@ -146,6 +167,42 @@ try {
       return result;
     };
 
+    // Every sheet ends up in one <style>, where an @import after the first
+    // rule is ignored, so put the text of each imported sheet in its place.
+    // One that can't be read stays an @import, moved to the top of the <style>.
+    const keptImports = [];
+    const keepUnder = (media) => (statement) => (media ? `@import url("data:text/css,${encodeURIComponent(statement)}") ${media};` : statement);
+    const load = async (href) =>
+      fileStyles[href] ?? (await fetch(href).then((response) => (response.ok ? response.text() : null)).catch(() => null));
+    const wrap = (text, conditions) => {
+      const [, layer, name, supports, media] =
+        /^(layer(?:\(([^)]*)\))?(?![\w-]))?\s*(?:supports\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\))?\s*([\s\S]*)$/i.exec(conditions);
+      let result = text;
+      if (layer) result = `@layer ${name ?? ""} {\n${result}\n}`;
+      if (supports) result = `@supports (${supports}) {\n${result}\n}`;
+      if (media) result = `@media ${media} {\n${result}\n}`;
+      return result;
+    };
+    const expand = async (text, base, keep, chain) => {
+      let result = "";
+      let end = 0;
+      for (const [whole, a, b, c, d, e, rest] of text.matchAll(PRELUDE)) {
+        end += whole.length;
+        const value = a ?? b ?? c ?? d ?? e;
+        if (value === undefined) {
+          result += whole;
+          continue;
+        }
+        const href = absolute(value, base);
+        if (!value || chain.includes(href)) continue;
+        const conditions = rest.replace(/\/\*[\s\S]*?\*\//g, " ").trim();
+        const imported = await load(href);
+        if (imported === null) keptImports.push(keep(`@import url("${href}") ${conditions};`));
+        else result += wrap(await expand(imported, href, (statement) => keep(keepUnder(conditions)(statement)), [...chain, href]), conditions) + "\n";
+      }
+      return result + (await urls(text.slice(end), base));
+    };
+
     const css = [];
     const unreadable = new Set();
     for (const sheet of document.styleSheets) {
@@ -171,8 +228,9 @@ try {
       // its <link> in the snapshot instead of silently dropping the styles.
       if (!text && sheet.href) unreadable.add(sheet.href);
       const media = sheet.media && sheet.media.mediaText;
-      css.push(media && media !== "all" ? `@media ${media} {\n${text}\n}` : text);
-      css[css.length - 1] = await urls(css[css.length - 1], base);
+      const condition = media && media !== "all" ? media : "";
+      text = await expand(text, base, keepUnder(condition), [base]);
+      css.push(condition ? `@media ${condition} {\n${text}\n}` : text);
     }
 
     const copy = document.documentElement.cloneNode(true);
@@ -203,7 +261,7 @@ try {
       node.setAttribute("style", await urls(node.getAttribute("style"), location.href));
     }
     const style = document.createElement("style");
-    let text = css.join("\n");
+    let text = [...keptImports, ...css].join("\n");
     if (scheme === "dark" || scheme === "light") {
       const other = scheme === "dark" ? "light" : "dark";
       text = text
@@ -223,7 +281,7 @@ try {
       copy.querySelector("head").prepend(meta);
     }
     return "<!doctype html>\n" + copy.outerHTML;
-  }, [label ?? "", scheme, fileStyles]);
+  }, [label ?? "", scheme, fileStyles, PRELUDE]);
   mkdirSync(dirname(resolve(out)), { recursive: true });
   writeFileSync(resolve(out), html);
   await page.evaluate(() => window.scrollTo(0, 0));
