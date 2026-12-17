@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,6 +147,64 @@ test("a stylesheet that can't be read anywhere keeps its link", (t) => {
   // No text could be recovered for the sheet, so the link stays (pointing
   // at the original file) instead of the styles being dropped silently.
   assert.match(html, /<link rel="stylesheet" href="file:\/\/[^"]*missing\.css">/);
+});
+
+test("a local file:// page inlines its images, fonts and CSS backgrounds", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-snapshot-"));
+  writeFileSync(join(dir, "hero.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
+  writeFileSync(join(dir, "font.woff2"), Buffer.from("wOF2fakefont"));
+  writeFileSync(join(dir, "bg.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>');
+  const file = join(dir, "page.html");
+  writeFileSync(
+    file,
+    `<!doctype html><html><head><meta charset="utf-8"><style>@font-face { font-family: Test; src: url(font.woff2); }` +
+      `body { background: url(bg.svg); }</style></head>` +
+      `<body><img src="hero.png"><svg><image href="bg.svg" width="1" height="1"></image></svg></body></html>`,
+  );
+  const out = join(dir, "out.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  assert.match(html, /data:image\/png;base64,/, "the image was not inlined");
+  assert.match(html, /data:font\/woff2;base64,/, "the font was not inlined");
+  assert.match(html, /data:image\/svg\+xml;base64,/, "the SVG background was not inlined");
+  assert.doesNotMatch(html, /file:\/\/[^"]*(hero\.png|font\.woff2|bg\.svg)/);
+});
+
+test("local assets outside the page folder are not inlined", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-snapshot-"));
+  const site = join(dir, "site");
+  mkdirSync(site);
+  writeFileSync(join(dir, "secret.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
+  const file = join(site, "page.html");
+  writeFileSync(file, `<!doctype html><html><body><img src="../secret.png"></body></html>`);
+  const out = join(dir, "out.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  assert.doesNotMatch(html, /data:image\/png/);
+  assert.match(html, /secret\.png/);
+});
+
+test("constructable stylesheets are kept in the snapshot", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-snapshot-"));
+  const file = join(dir, "page.html");
+  writeFileSync(
+    file,
+    `<!doctype html><html><head><meta charset="utf-8"></head><body><h1>Hello</h1>` +
+      `<script>const sheet = new CSSStyleSheet();` +
+      `sheet.replaceSync("h1 { color: rgb(1, 2, 3); letter-spacing: 4px; }");` +
+      `document.adoptedStyleSheets = [sheet];</script></body></html>`,
+  );
+  const out = join(dir, "out.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  assert.match(html, /color: rgb\(1, 2, 3\)/);
+  assert.match(html, /letter-spacing: 4px/);
 });
 
 test("a local path that does not exist fails with a clear error, not a stack trace", () => {

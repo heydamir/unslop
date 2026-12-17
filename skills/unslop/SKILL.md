@@ -65,6 +65,8 @@ The examples here only show the shape of an answer. Derive yours from the produc
 
 If the product already has a real brand, like a logo file, a color or a typeface that is not slop, keep it and build the direction around it. A violet to blue gradient, sparkles and glow are slop even when they sit in the logo, so they do not count as brand unless the user says they do.
 
+Also list the states to preserve: empty, loading, skeleton, error, inline validation, disabled and permission states found in the component code or the UI spec. They are part of the product even when the default screenshot never shows them, so restyle them in the direction instead of deleting or flattening them.
+
 ## 1. Spacing
 
 - Everything sits on a 4px grid. Margins, paddings, gaps and fixed heights are multiples of 4, so 28 or 104 are fine even though they are not in the token list. A 2px step is fine for nudges inside small controls, and an odd value that exactly centers something stays.
@@ -230,6 +232,7 @@ It adds a few minutes, so make it only when the user wants it.
 - [ ] Numbers in one format with tabular figures
 - [ ] Nested radii add up
 - [ ] Table row states read apart: header, value in use, selection and keyboard focus are each recognizable
+- [ ] Empty, loading, error, disabled and permission states still exist and follow the direction
 - [ ] Buttons share the control radius, no square corners against the component style
 - [ ] A hero has a real visual or a product preview with at least one moment, never filler and never a labeled placeholder
 - [ ] The first screen is composed as a whole with no dead empty band

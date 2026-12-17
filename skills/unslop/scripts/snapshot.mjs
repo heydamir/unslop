@@ -1,7 +1,28 @@
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ASSET_LIMIT = 3_000_000;
+const ASSET_TYPES = {
+  ".avif": "image/avif",
+  ".bmp": "image/bmp",
+  ".eot": "application/vnd.ms-fontobject",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".mp4": "video/mp4",
+  ".otf": "font/otf",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".ttf": "font/ttf",
+  ".webm": "video/webm",
+  ".webp": "image/webp",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+};
+const assetType = (file) => ASSET_TYPES[extname(file).toLowerCase()] ?? "application/octet-stream";
 
 const usage = "usage: node snapshot.mjs <url or local file> <out.html> [pass label] [--dark | --light] [--width 1440] [--height 810]";
 const args = process.argv.slice(2);
@@ -104,7 +125,75 @@ try {
       } catch {}
     }
   } catch {}
-  const html = await page.evaluate(async ([label, scheme, fileStyles]) => {
+  // Images, fonts and CSS backgrounds from a local file:// page hit the
+  // same fetch() block inside the page. Read the files the page points at
+  // here in Node, but only for a page on disk, only within its own folder,
+  // and only when the address really is a file the page references.
+  const fileAssets = {};
+  if (onDisk) {
+    const inputDir = dirname(resolve(url));
+    const assetHrefs = new Set();
+    try {
+      const refs = await page.evaluate(() => {
+        const found = [];
+        const add = (value) => {
+          if (!value) return;
+          try {
+            found.push(new URL(value, location.href).href);
+          } catch {}
+        };
+        for (const node of document.querySelectorAll("img[src], video[poster], image")) {
+          if (node.tagName === "IMAGE") {
+            add(node.getAttribute("href"));
+            add(node.getAttribute("xlink:href"));
+          } else {
+            add(node.getAttribute(node.tagName === "VIDEO" ? "poster" : "src"));
+          }
+        }
+        const styles = [
+          ...[...document.querySelectorAll("style")].map((node) => node.textContent),
+          ...[...document.querySelectorAll("[style]")].map((node) => node.getAttribute("style")),
+        ];
+        for (const text of styles) {
+          for (const [, , value] of text.matchAll(/url\((['"]?)(?!data:)([^)'"]+)\1\)/g)) {
+            if (/^(#|%23)/.test(value.trim())) continue;
+            add(value.trim());
+          }
+        }
+        return found;
+      });
+      for (const href of refs) if (href.startsWith("file://")) assetHrefs.add(href);
+    } catch {}
+    for (const [href, text] of Object.entries(fileStyles)) {
+      for (const [, , value] of text.matchAll(/url\((['"]?)(?!data:)([^)'"]+)\1\)/g)) {
+        if (/^(#|%23)/.test(value.trim())) continue;
+        try {
+          const asset = new URL(value.trim(), href).href;
+          if (asset.startsWith("file://")) assetHrefs.add(asset);
+        } catch {}
+      }
+    }
+    for (const href of assetHrefs) {
+      let path;
+      try {
+        const clean = new URL(href);
+        clean.hash = "";
+        clean.search = "";
+        path = resolve(fileURLToPath(clean));
+      } catch {
+        continue;
+      }
+      const rel = relative(inputDir, path);
+      if (!rel || rel.startsWith("..") || isAbsolute(rel)) continue;
+      try {
+        const bytes = readFileSync(path);
+        if (bytes.length < ASSET_LIMIT) {
+          fileAssets[href] = `data:${assetType(path)};base64,${bytes.toString("base64")}`;
+        }
+      } catch {}
+    }
+  }
+  const html = await page.evaluate(async ([label, scheme, fileStyles, fileAssets]) => {
     const LIMIT = 3_000_000;
     const absolute = (value, base = location.href) => {
       try {
@@ -116,6 +205,7 @@ try {
     const inlined = new Map();
     const inline = async (href) => {
       if (!href || href.startsWith("data:")) return href;
+      if (Object.hasOwn(fileAssets, href)) return fileAssets[href];
       if (!inlined.has(href)) {
         inlined.set(
           href,
@@ -148,7 +238,9 @@ try {
 
     const css = [];
     const unreadable = new Set();
-    for (const sheet of document.styleSheets) {
+    // Constructable stylesheets (Lit, Shoelace, CSS-in-JS) are not part of
+    // document.styleSheets, so collect them too or the snapshot loses them.
+    for (const sheet of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) {
       const owner = sheet.ownerNode;
       let text = "";
       let base = location.href;
@@ -223,7 +315,7 @@ try {
       copy.querySelector("head").prepend(meta);
     }
     return "<!doctype html>\n" + copy.outerHTML;
-  }, [label ?? "", scheme, fileStyles]);
+  }, [label ?? "", scheme, fileStyles, fileAssets]);
   mkdirSync(dirname(resolve(out)), { recursive: true });
   writeFileSync(resolve(out), html);
   await page.evaluate(() => window.scrollTo(0, 0));
