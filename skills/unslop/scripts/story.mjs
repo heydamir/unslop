@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { basename, dirname, join, resolve } from "node:path";
+import { letterPieces } from "./story-letters.mjs";
 import { contentType, decodeStoryPath, resolveStoryFile } from "./story-path.mjs";
 
 const usage = "usage: node story.mjs <story.html> <out.mp4> [--wide], or node story.mjs <story.html> --play to watch it live in a browser window";
@@ -170,6 +171,7 @@ const runtime = `
     \`;
   });
 
+  const letterPieces = ${letterPieces};
   function letters(node) {
     let index = 0;
     const walk = (el) => {
@@ -182,8 +184,7 @@ const runtime = `
             const word = document.createElement("span");
             word.style.display = "inline-block";
             word.style.whiteSpace = "nowrap";
-            // Arabic and other joining scripts break apart when split per letter, so animate them per word
-            (/[\\u0600-\\u06FF\\u0750-\\u077F\\uFB50-\\uFDFF\\uFE70-\\uFEFF]/.test(part) ? [part] : [...part]).forEach((char) => {
+            letterPieces(part).forEach((char) => {
               const span = document.createElement("span");
               span.className = "ch";
               span.style.setProperty("--ci", index++);
