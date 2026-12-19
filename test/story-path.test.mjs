@@ -82,6 +82,12 @@ test("module scripts and JSON go out with types Chrome will run", () => {
   assert.equal(contentType("/site/app.js"), "text/javascript");
 });
 
+test("a story saved as .htm goes out as a page, like .html", () => {
+  assert.equal(contentType("/site/story.htm"), "text/html");
+  assert.equal(contentType("/site/STORY.HTM"), "text/html");
+  assert.equal(contentType("/site/story.html"), "text/html");
+});
+
 test("an unknown extension falls back to octet-stream", () => {
   assert.equal(contentType("/site/model.glb"), "application/octet-stream");
 });
