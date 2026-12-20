@@ -26,7 +26,7 @@ Work like a designer doing a redline pass, one layer at a time, across the whole
 - **Quiet chrome.** Navigation, buttons and text use the tinted neutrals and one accent. Nothing glows, nothing competes with the bright element.
 - **A clear idea.** You can say in one sentence what the visual shows and why it belongs to this product.
 - **Text on calm space.** The headline sits on a part of the image or layout that was left empty for it, short and specific, with one primary and one secondary action and nothing stacked under them.
-- **Real product, real material.** Previews look like the real app with plausible data, and objects look like real things with weight, light and shadow.
+- **Real product, real material.** Previews look like the real app, filled with the page's own facts, and objects look like real things with weight, light and shadow.
 
 Which visual styles tend to work, and which fail, is in [references/visuals.md](references/visuals.md). Finished examples to learn from are in [references/refs.md](references/refs.md), and code treatments like drawing an image in glyphs are in [references/effects.md](references/effects.md).
 
@@ -109,7 +109,7 @@ If the product already has a real brand, like a logo file, a color or a typeface
 - Headlines, subheads, labels, buttons and captions end without a period. Only paragraphs of several sentences keep their periods.
 - No hype words like supercharge, seamless, unlock, magic, revolutionize or game-changing, and no `AI-powered` on everything.
 - Claims that cannot be checked, like `Loved by 10,000+ teams` or `10x faster`, become quiet and specific if the user confirms they are real, and are removed otherwise. Ask, and list them in the report.
-- Mock data inside a product preview or dashboard looks real, with plausible numbers and names, never `[X]` or `123,456`. Proof on a marketing page is different. Customer counts, results, ratings, testimonials, names and logos come only from the page or the user. Never fill an empty proof slot with a made-up number, name or quote, even when the user asks for something believable. Keep it visibly marked, like `[clinic count]`, or remove it. List it in the report for the user to fill.
+- Every figure, name, time, reading, delta, baseline, status and log line on the screen comes from the page or the user. A product preview or dashboard shows the product using those facts, never `[X]` or `123,456`. Where it needs more, draw the shape without values or label it visibly on screen as an example, and never present a made-up reading as current ("now", "live", "vs last week"). Customer counts, results, ratings, testimonials, names and logos come only from the page or the user. Never fill an empty proof slot with a made-up number, name or quote, even when the user asks for something believable. Keep it visibly marked, like `[clinic count]`, or remove it. List it in the report for the user to fill.
 - Badges like `PRO`, `New ✨` or `Beta 🚀` go away unless the product really needs them, and then they are quiet text.
 
 ## 5. Type
@@ -159,7 +159,7 @@ If the product already has a real brand, like a logo file, a color or a typeface
 - Dashboards and app screens almost never need generated images. Their moments come from the product itself: a chart drawn with care, figures set beautifully, real content like product photos or avatars, a status that feels alive. A physical thing the product deals with, like a payment card in a finance app, is usually better built in code with real materials, a soft gradient, a chip, a number.
 - Generate images for an app only for empty states, onboarding and marketing moments, or when the user asks for it.
 - With an image generation tool, the first choice for a landing hero is a scene from the world in the direction, generated wide enough to sit behind the whole hero, with calm empty space where the text goes. It carries the color and the mood, and the chrome stays quiet over it.
-- Under the scene, or as the visual when there is no tool, show the product. Build a preview in code of what the page already promises, with the project's components or careful HTML and plausible data, like the main screen, one key card or the result the product produces. Showing what the copy already claims is not inventing a feature. In a scene hero it rises from the bottom edge and runs past it.
+- Under the scene, or as the visual when there is no tool, show the product. Build a preview in code of what the page already promises, with the project's components or careful HTML and the page's own facts (anything more visibly labelled as an example), like the main screen, one key card or the result the product produces. Showing what the copy already claims is not inventing a feature. In a scene hero it rises from the bottom edge and runs past it.
 - The product view carries a moment, not just a plain card. A rendered object inside it, like a payment card on a figure, a rich chart or a small object from the world. These are kinds of objects, so using one that fits is fine.
 - Before this pass, look at the references in [references/refs.md](references/refs.md). Take qualities from them, like composition, light, restraint and how the moment is placed, never their subject or layout.
 - Rendered objects and scenes come from an image generation tool when you have one. If you do not, build what you can in code, write the prompts for the rest and leave empty slots of the right size.
@@ -232,7 +232,7 @@ It adds a few minutes, so make it only when the user wants it.
 - [ ] Nested radii add up
 - [ ] Table row states read apart: header, value in use, selection and keyboard focus are each recognizable
 - [ ] Buttons share the control radius, no square corners against the component style
-- [ ] A hero has a real visual or a product preview with at least one moment, never filler and never a labeled placeholder
+- [ ] A hero has a real visual or a product preview with at least one moment, never filler, and with no data the page or the user did not give unless it is visibly labelled as an example
 - [ ] The first screen is composed as a whole with no dead empty band
 - [ ] No looping or bouncy motion, one easing curve, no animated layout properties
 - [ ] Template check. If you swapped the product name for another product's, would the screen still fit? If yes, push the direction harder in the copy, the visual and the signature detail
