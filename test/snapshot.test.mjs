@@ -191,3 +191,23 @@ test("a folder is not taken for a page", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /is not a file on disk or a URL/);
 });
+
+test("a page in another encoding is saved as UTF-8 and says so", (t) => {
+  const declarations = ['<meta charset="windows-1252">', '<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">'];
+  for (const declaration of declarations) {
+    const { dir } = fixture();
+    const file = join(dir, "legacy.html");
+    // "Café — €12" in windows-1252 bytes: é is E9, the dash 97, the euro 80.
+    writeFileSync(file, Buffer.from(`<!doctype html><html><head>${declaration}</head><body><h1>Caf\xe9 \x97 \x8012</h1></body></html>`, "latin1"));
+    const out = join(dir, "out.html");
+    const result = run([file, out]);
+    if (skipIfNoBrowser(t, result)) return;
+    assert.equal(result.status, 0, result.stderr);
+    // The copy is written as UTF-8, so it must not keep the page's own
+    // windows-1252 declaration or a browser shows "CafÃ© â€” â‚¬12".
+    const html = readFileSync(out, "utf8");
+    assert.match(html, /Café — €12/);
+    assert.doesNotMatch(html, /windows-1252/i);
+    assert.match(html, /<meta charset="utf-8">/i);
+  }
+});

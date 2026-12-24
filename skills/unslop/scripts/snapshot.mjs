@@ -203,6 +203,13 @@ try {
       if (selected) node.setAttribute("src", selected);
     });
     copy.querySelectorAll("script, noscript, link[rel='preload'], link[rel='modulepreload'], style").forEach((node) => node.remove());
+    // The copy is written as UTF-8, so a page's own windows-1252 or
+    // Shift_JIS declaration would make the browser misread every
+    // non-ASCII character.
+    copy.querySelectorAll("meta[charset], meta[http-equiv='content-type' i]").forEach((node) => node.remove());
+    const charset = document.createElement("meta");
+    charset.setAttribute("charset", "utf-8");
+    copy.querySelector("head").prepend(charset);
     // Keep links to permitted sheets whose styles could not be inlined.
     copy.querySelectorAll(stylesheetLinks).forEach((node) => {
       const href = node.href;
