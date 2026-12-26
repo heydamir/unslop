@@ -1,7 +1,8 @@
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { contentType, decodeStoryPath, resolveStoryFile } from "./story-path.mjs";
 
@@ -407,12 +408,8 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const FPS = 60;
 const LENGTH = 10;
-const frames = join(root, ".story-frames");
-if (!play) {
-  rmSync(frames, { recursive: true, force: true });
-  mkdirSync(frames, { recursive: true });
-  mkdirSync(dirname(resolve(out)), { recursive: true });
-}
+let frames;
+if (!play) mkdirSync(dirname(resolve(out)), { recursive: true });
 
 const chrome = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((path) => path && existsSync(path));
 const { chromium } = await browserKit();
@@ -486,6 +483,8 @@ try {
       await sleep(begin + total * 1000 - Date.now());
     }
   } else {
+    // Each render owns its frames, even if two renders share a story directory.
+    frames = mkdtempSync(join(tmpdir(), "unslop-frames-"));
     let next = 0;
     for (let index = 0; index <= Math.round(total * FPS); index++) {
       const now = index / FPS;
@@ -496,7 +495,7 @@ try {
   }
 } catch (error) {
   if (!play) {
-    rmSync(frames, { recursive: true, force: true });
+    if (frames) rmSync(frames, { recursive: true, force: true });
     throw error;
   }
   if (browser.isConnected()) console.error(error);
