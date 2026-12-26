@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "..", "skills", "unslop", "scripts", "snapshot.mjs");
 const USAGE = /usage: node snapshot\.mjs/;
@@ -190,4 +190,57 @@ test("a folder is not taken for a page", () => {
   const result = run([dir, "out.html"]);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /is not a file on disk or a URL/);
+});
+
+test("a base element applies to links, local sheets and inline CSS", (t) => {
+  const { dir, file } = fixture();
+  mkdirSync(join(dir, "assets"));
+  writeFileSync(join(dir, "assets", "theme.css"), ".from-assets { color: red }");
+  writeFileSync(join(dir, "theme.css"), ".wrong-sheet { color: blue }");
+  writeFileSync(file, `<!doctype html><base href="assets/"><link rel="stylesheet" href="theme.css">
+    <style>body { background-image: url(paper.png) }</style>
+    <a href="next.html" style="background: url(icon.png)">Next</a>`);
+  const out = join(dir, "saved", "copy.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  assert.match(html, /\.from-assets/);
+  assert.doesNotMatch(html, /\.wrong-sheet/);
+  for (const asset of ["next.html", "paper.png", "icon.png"]) {
+    assert.ok(html.includes(pathToFileURL(join(dir, "assets", asset)).href), asset);
+  }
+});
+
+test("quoted CSS URLs keep parentheses and allow surrounding whitespace", (t) => {
+  const { dir, file } = fixture();
+  writeFileSync(file, `<!doctype html><style>
+    .art { background: url( "photo(2).png" ) }
+    .mask { mask: url( '#mask' ) }
+  </style><div style="background: URL( 'tile.png' )"></div>`);
+  const out = join(dir, "saved", "copy.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  for (const name of ["photo(2).png", "tile.png"]) {
+    assert.ok(html.includes(pathToFileURL(join(dir, name)).href), name);
+  }
+  assert.ok(html.includes("url( '#mask' )"));
+});
+
+test("inlining two fragments of one SVG keeps each reference distinct", (t) => {
+  const { dir, file } = fixture();
+  writeFileSync(file, `<!doctype html><style></style><script>
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><filter id="a"/><filter id="b"/></svg>';
+    const src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    document.querySelector("style").textContent = ".a{filter:url(" + src + "#a)} .b{filter:url(" + src + "#b)}";
+  </script>`);
+  const out = join(dir, "out.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  assert.match(html, /data:image\/svg\+xml;base64,[\w+/=]+#a"/);
+  assert.match(html, /data:image\/svg\+xml;base64,[\w+/=]+#b"/);
 });
