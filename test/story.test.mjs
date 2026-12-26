@@ -104,3 +104,13 @@ test("an output path in a missing folder gets that folder created", () => {
   spawnSync(process.execPath, [script, file, join(outDir, "out.mp4")], { encoding: "utf8", timeout: 20_000 });
   assert.ok(existsSync(outDir), "output folder was not created");
 });
+
+test("a quoted greater-than sign does not end a meta tag", () => {
+  const result = run('<meta data-label="size > 0" name="unslop-steps" content="Spacing"><meta name="unslop-frame" content="0 0 0">');
+  assert.match(result.stderr, FRAME_ERROR);
+});
+
+test("attribute-like text inside a quoted value cannot supply the steps", () => {
+  const result = run(`<meta data-example=' name="unslop-steps" content="Spacing"'><meta name="unslop-frame" content="0 0 0">`);
+  assert.match(result.stderr, STEPS_ERROR);
+});

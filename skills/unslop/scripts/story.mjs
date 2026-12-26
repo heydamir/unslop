@@ -38,13 +38,15 @@ const html = readFileSync(file, "utf8");
 // A meta tag is valid HTML whatever order its attributes are in and
 // whichever quotes they use, so read the tag first, then its attributes.
 const meta = (name) => {
-  for (const [, attrs] of html.matchAll(/<meta\s+([^>]*)>/gi)) {
-    const get = (attr) =>
-      new RegExp(`(?:^|\\s)${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i")
-        .exec(attrs)
-        ?.slice(1)
-        .find((value) => value !== undefined);
-    if (get("name")?.toLowerCase() === name) return get("content");
+  for (const [, attrs] of html.matchAll(/<meta\s+((?:"[^"]*"|'[^']*'|[^'">])*)>/gi)) {
+    let key;
+    let content;
+    for (const [, attr, double, single, bare] of attrs.matchAll(/(?:^|\s)([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+))/g)) {
+      const value = double ?? single ?? bare;
+      if (attr.toLowerCase() === "name") key ??= value;
+      if (attr.toLowerCase() === "content") content ??= value;
+    }
+    if (key?.toLowerCase() === name) return content;
   }
   return undefined;
 };
