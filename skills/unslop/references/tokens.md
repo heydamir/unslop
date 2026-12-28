@@ -52,7 +52,14 @@ For apps and dashboards use graphite, or a ramp just as grey, for every surface.
 
 Muted text is for meta and captions only and stays near 4.5 to 1 on its surface. Body text uses primary or secondary.
 
-Semantic colors, toned to sit inside any ramp: positive #4cc38a on dark and #16a34a on light, negative #e5484d on dark and #dc2626 on light.
+Semantic colors on dark surfaces: positive #4cc38a, negative #e5484d.
+
+| Meaning | Light accent | Light text |
+| --- | --- | --- |
+| Positive | #16a34a | #166534 |
+| Negative | #dc2626 | #b91c1c |
+
+Use the light text shade for status labels and metric changes. For a tinted background, mix up to 10% of the matching accent into the surface. Check that normal-size text has at least 4.5 to 1 contrast against the final background when adapting the palette.
 
 ## Accent
 
