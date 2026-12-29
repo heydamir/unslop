@@ -118,7 +118,16 @@ lucide, 16 or 18px, stroke 1.5, color of the muted or secondary text role, 8 to 
 ## Depth
 
 - Dark: surface steps plus a hairline. An active row can carry `inset 0 1px 0 rgba(255,255,255,0.12)` as a top highlight.
-- Light: `0 1px 2px rgba(0,0,0,0.05)` for small things, `0 8px 24px rgba(0,0,0,0.06)` for floating ones.
+- Light:
+
+| Use, light theme | Shadow |
+| --- | --- |
+| Small controls, chips | `0 1px 2px rgba(0,0,0,0.05)` |
+| Card at rest | `0 2px 8px rgba(0,0,0,0.06)` (or softer `0 4px 12px rgba(0,0,0,0.04)`) |
+| Clickable card on hover | `0 6px 16px rgba(0,0,0,0.08)` (interactive cards only; never static cards) |
+| Floating menus, modals | `0 8px 24px rgba(0,0,0,0.06)` |
+
+To animate a clickable card hover without animating `box-shadow`, place the stronger hover shadow on a `::after` pseudo-element at `opacity: 0` and transition its `opacity` to `1` on hover.
 
 ## Motion
 
