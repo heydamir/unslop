@@ -50,7 +50,7 @@ Go through every group and note each sign you find with where it lives. Each lin
 
 ## Components
 
-- Glowing pills for counts, plans, shortcuts or status → quiet mono text or a keycap
+- Glowing pills for counts, plans, shortcuts or status → quiet mono text or a keycap. Soft filled pills are allowed for real workflow states only (such as Paid, Pending or Failed in a table), with accessible text contrast and no border or glow, never for counts, plans or decoration
 - `PRO`, `New ✨`, `Beta 🚀` badges everywhere → remove or one quiet text badge
 - Every element a full pill, from search to buttons to cards → radius by size, nested radius math
 - Charts with rainbow bars, glowing bars, pill shaped bars or uppercase day labels → one or two series, muted grid and mono labels, one highlight color

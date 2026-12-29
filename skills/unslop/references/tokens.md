@@ -61,12 +61,15 @@ Semantic colors, toned to sit inside any ramp: positive #4cc38a on dark and #16a
 - Text on the accent reaches 4.5 to 1 contrast. Darken the accent or use dark text when it does not.
 - The accent covers a few percent of the screen, like the primary action, the selection and one key figure.
 
-## Buttons
+## Buttons, inputs and status badges
 
 - Hero buttons 44 to 48 tall, navigation buttons 32 to 36, padding 16 to 20 on the sides.
+- App buttons: padding `10px 14px` (compact) or `12px 16px` (default), radius 8 to 10.
 - Primary on dark: an off white from the ramp with dark text, or the accent. Primary on light: the primary text color as a fill with white text, or the accent.
 - Secondary: the raised surface with a hairline, primary text.
 - A soft top highlight like `inset 0 1px 0 rgba(255,255,255,0.12)` on dark buttons gives depth without a glow.
+- Inputs and search: height 36 to 40, side padding 12, hairline border, raised or card surface, radius 8 to 10, clear keyboard focus ring.
+- Status badges (real workflow states only, never counts, plans or decoration): rounded pill (`9999px`, or half height in story videos), padding `2px 8px` or `4px 10px`, 12 to 13px medium weight, soft 8 to 10% tint of the semantic color with a darker accessible text shade (at least 4.5 to 1 contrast), no border and no glow.
 
 ## Type families
 
@@ -108,6 +111,7 @@ Letter spacing is 0 for anything under 16px, slightly positive like 0.01em is fi
 | Row, input, button | 8 to 10 |
 | Card | 12 to 16 |
 | Panel or window | 14 to 20 |
+| Modal or large hero card | 24 |
 
 Nested radius: inner = outer − padding, never below 4. A 16px card with 8px padding holds items with an 8px radius.
 
