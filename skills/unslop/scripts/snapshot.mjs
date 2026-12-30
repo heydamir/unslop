@@ -29,6 +29,10 @@ for (let i = 0; i < args.length; i++) {
     else height = size("height", value);
   } else if (!arg.startsWith("--")) {
     positionals.push(arg);
+  } else if (arg !== "--dark" && arg !== "--light") {
+    console.error(`unknown option: ${arg}`);
+    console.error(usage);
+    process.exit(1);
   }
 }
 const [url, out, label] = positionals;

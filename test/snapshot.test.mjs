@@ -44,6 +44,13 @@ test("no arguments prints the usage and exits 1", () => {
   assert.match(result.stderr, USAGE);
 });
 
+test("an unknown option prints its name and usage before opening the page", () => {
+  const result = run(["not-a-page", "out.html", "--widht", "800"]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /unknown option: --widht/);
+  assert.match(result.stderr, USAGE);
+});
+
 const badSizes = [
   ["--width=abc", "a non-number width"],
   ["--width=0", "a zero width"],
