@@ -32,6 +32,13 @@ const run = (meta) => {
 // by the timeout while rendering, or finish with a saved video — all fine.
 const pastMeta = (result) => !STEPS_ERROR.test(result.stderr ?? "") && !FRAME_ERROR.test(result.stderr ?? "");
 
+test("an unknown option prints its name and usage before reading the story", () => {
+  const result = spawnSync(process.execPath, [script, "missing-story.html", "out.mp4", "--wde"], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /unknown option: --wde/);
+  assert.match(result.stderr, /usage: node story\.mjs/);
+});
+
 test("missing unslop-steps meta fails with a clear error", () => {
   const result = run("");
   assert.equal(result.status, 1);

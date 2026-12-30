@@ -9,6 +9,12 @@ import { contentType, decodeStoryPath, resolveStoryFile } from "./story-path.mjs
 
 const usage = "usage: node story.mjs <story.html> <out.mp4> [--wide], or node story.mjs <story.html> --play to watch it live in a browser window";
 const args = process.argv.slice(2);
+const unknown = args.find((arg) => arg.startsWith("--") && arg !== "--wide" && arg !== "--play");
+if (unknown) {
+  console.error(`unknown option: ${unknown}`);
+  console.error(usage);
+  process.exit(1);
+}
 const [input, out] = args.filter((arg) => !arg.startsWith("--"));
 const wide = args.includes("--wide");
 const play = args.includes("--play");
