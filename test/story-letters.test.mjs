@@ -14,6 +14,13 @@ test("Arabic animates a whole word at a time", () => {
   assert.deepEqual(letterPieces("مرحبا"), ["مرحبا"]);
 });
 
+test("Arabic extended blocks animate a whole word at a time", () => {
+  // U+08A0 is Arabic Extended-A and U+0870 is Arabic Extended-B; both join
+  // like the main Arabic block, so a per-letter split breaks the word.
+  assert.deepEqual(letterPieces("\u08A0\u08A1"), ["\u08A0\u08A1"]);
+  assert.deepEqual(letterPieces("\u0870\u0871"), ["\u0870\u0871"]);
+});
+
 test("Thai vowel and tone marks stay on their consonants", () => {
   assert.deepEqual(letterPieces("สวัสดี"), ["ส", "วั", "ส", "ดี"]);
 });
