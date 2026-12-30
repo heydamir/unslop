@@ -36,7 +36,13 @@ export function resolveStoryFile(root, requestPath) {
   }
   const rel = relative(realRoot, realTarget);
   if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return null;
-  if (!statSync(realTarget).isFile()) return null;
+  try {
+    if (!statSync(realTarget).isFile()) return null;
+  } catch {
+    // The file went away between the checks above; serve nothing rather
+    // than throw inside the request handler.
+    return null;
+  }
   return realTarget;
 }
 

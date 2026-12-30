@@ -9,7 +9,8 @@
 // renders on a dotted circle, so split into grapheme clusters, the letters a
 // reader sees, not code points.
 export function letterPieces(word) {
-  // Arabic and other joining scripts break apart when split per letter, so animate them per word
-  if (/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(word)) return [word];
+  // Arabic and other joining scripts break apart when split per letter, so animate them per word.
+  // The ranges cover Arabic, its supplement and extended blocks, and the presentation forms.
+  if (/[\u0600-\u06FF\u0750-\u077F\u0870-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(word)) return [word];
   return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(word), (piece) => piece.segment);
 }
